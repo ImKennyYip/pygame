@@ -381,7 +381,7 @@ def transition_to_next_level():
                     exit()
 
             p = frame / frames #progress ratio from 0 to 1
-            #quadratic curve: shrinks from 1 to 0 if closing, expands from 0 to 1 if opening, ** 2 to make it positive
+            #quadratic curve: shrinks from 1 to 0 if closing, expands from 0 to 1 if opening, ** 2 to make it exponential
             scale = (1 - p if is_closing else p) ** 2 #max is 1, because 1 ** 2 equals 1
 
             w = int(GAME_WIDTH * scale)     #current visible rectangle width
