@@ -10,9 +10,10 @@ ROW_COUNT = 16
 COLUMN_COUNT = ROW_COUNT
 GAME_WIDTH = TILE_SIZE * COLUMN_COUNT
 GAME_HEIGHT = TILE_SIZE * ROW_COUNT
+# GAME_MAP = tile_map.OPTIMIZED_GAME_MAP1
 GAME_MAPS = tile_map.GAME_MAPS
-CURRENT_MAP_INDEX = 0 #map
-GAME_MAP, IS_BOSS_MAP = GAME_MAPS[CURRENT_MAP_INDEX] 
+CURRENT_MAP_INDEX = 0
+GAME_MAP, IS_BOSS_MAP = GAME_MAPS[CURRENT_MAP_INDEX]
 
 PLAYER_X = GAME_WIDTH/2
 PLAYER_Y = GAME_HEIGHT/2
@@ -53,7 +54,7 @@ BLADER_HEIGHT = 40
 BLADER_VELOCITY_X = 4
 BLADER_VELOCITY_Y = 2
 
-GUTSMAN_WIDTH = 62
+GUTSMAN_WIDTH = 64
 GUTSMAN_HEIGHT = 64
 
 #item variables
@@ -288,7 +289,7 @@ class Blader(pygame.Rect):
 
 class Gutsman(pygame.Rect):
     def __init__(self):
-        pygame.Rect.__init__(self, PLAYER_X + TILE_SIZE * 4, 0, GUTSMAN_WIDTH, GUTSMAN_HEIGHT)
+        pygame.Rect.__init__(self, PLAYER_X + TILE_SIZE*4, 0, GUTSMAN_WIDTH, GUTSMAN_HEIGHT)
         self.velocity_x = 0
         self.velocity_y = 0
         self.direction = "left"
@@ -358,7 +359,7 @@ def create_map():
                 bladers.append(Blader(x, y))                
 
 def reset_game():
-    global player, metalls, metall_bullets, tiles, background_tiles, door_tiles,\
+    global player, metalls, metall_bullets, tiles, background_tiles, door_tiles, \
     items, spikes, bladers, game_over, gutsman
     player = Player()
     gutsman = Gutsman() if IS_BOSS_MAP and CURRENT_MAP_INDEX == 1 else None
@@ -374,8 +375,8 @@ def reset_game():
     game_over = False
 
 def next_level():
-    global metalls, metall_bullets, tiles, background_tiles, door_tiles,\
-    items, spikes, bladers, gutsman, CURRENT_MAP_INDEX, GAME_MAP, IS_BOSS_MAP
+    global metalls, metall_bullets, tiles, background_tiles, door_tiles, \
+    items, spikes, bladers, game_over, gutsman, CURRENT_MAP_INDEX, GAME_MAP, IS_BOSS_MAP
     metalls = []
     metall_bullets = [] #used to keep bullets active when metall is destroyed
     tiles = []
@@ -385,48 +386,46 @@ def next_level():
     spikes = [] #traps, hazards
     bladers = []
 
-    player.bullets = [] #clear mid-air shots
-    player.walking = False #reset walking position
-    player.shooting = False #reset shooting position so it doesn't get stuck
-    player.invincible = False #reset invincibility so it doesn't get stuck
+    player.bullets = []
+    player.walking = False
+    player.shooting = False
+    player.invincible = False
 
-    CURRENT_MAP_INDEX = min(CURRENT_MAP_INDEX + 1, len(GAME_MAPS)-1)
-    GAME_MAP, IS_BOSS_MAP = GAME_MAPS[CURRENT_MAP_INDEX] 
+    CURRENT_MAP_INDEX = min(CURRENT_MAP_INDEX + 1, len(GAME_MAPS) - 1)
+    GAME_MAP, IS_BOSS_MAP = GAME_MAPS[CURRENT_MAP_INDEX]
     gutsman = Gutsman() if IS_BOSS_MAP and CURRENT_MAP_INDEX == 1 else None
     create_map()
 
 def transition_to_next_level():
-    frames = 36 #(36 frames = 0.6 seconds at 60 FPS)
+    frames = 36
 
-    def animate(screen, is_closing): #closing: 1 to 0. opening: 0 to 1
-        for frame in range(frames + 1): #frames go 0 to 36 inclusive so scale reaches exactly 0 and 1
+    def animate(screen, is_closing):
+        for frame in range(frames + 1):
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     pygame.quit()
                     exit()
 
-            p = frame / frames #progress ratio from 0 to 1
-            #quadratic curve: shrinks from 1 to 0 if closing, expands from 0 to 1 if opening, ** 2 to make it exponential
-            scale = (1 - p if is_closing else p) ** 2 #max is 1, because 1 ** 2 equals 1
+            p = frame / frames
+            scale = (1 - p if is_closing else p) ** 2
 
-            w = int(GAME_WIDTH * scale)     #current visible rectangle width
-            h = int(GAME_HEIGHT * scale)    #current visible rectangle height
-            x = (GAME_WIDTH - w) // 2       #top-left X to keep rectangle centered
-            y = (GAME_HEIGHT - h) // 2      #top-left Y to keep rectangle centered
+            w = int(GAME_WIDTH * scale)
+            h = int(GAME_HEIGHT * scale)
+            x = (GAME_WIDTH - w) // 2
+            y = (GAME_HEIGHT - h) // 2
 
-            window.fill("black") #fill background with black around the shrinking/growing screen
+            window.fill("black")
             if w > 0 and h > 0:
-                #draw only the centered (x, y, w, h) region of the captured screen
                 window.blit(screen, (x, y), (x, y, w, h))
 
             pygame.display.update()
             clock.tick(60)
 
-    animate(window.copy(), True)    #closing animation on snapshot of old level
-    next_level()                    #load the next level
-    draw()                          #draw the new level onto window surface
-    animate(window.copy(), False)   #opening animation on snapshot of new level
-    pygame.event.clear()            #clear buffered key/timer events occurred during transition
+    animate(window.copy(), True)
+    next_level()
+    draw()
+    animate(window.copy(), False)
+    pygame.event.clear()
 
 def check_tile_collision(character):
     for tile in tiles:
@@ -469,7 +468,7 @@ def move_player_x(velocity_x):
     tile = check_tile_collision(player)
     if tile is not None:
         move_map_x(-velocity_x)
-    
+
     for tile in door_tiles:
         if player.colliderect(tile):
             transition_to_next_level()
@@ -554,13 +553,13 @@ def move():
                 if blader.health <= 0:
                     drop_item(blader)
                     player.score += 500
-    
+
         if gutsman is not None and gutsman.health > 0 and not bullet.used and bullet.colliderect(gutsman):
             bullet.used = True
-            gutsman.health = max(0, gutsman.health - 1)
-            if gutsman.health == 0:
+            gutsman.health -= 1
+            if gutsman.health <= 0:
                 player.score += 5000
-
+    
     player.bullets = [bullet for bullet in player.bullets if not bullet.used \
                       and bullet.x + bullet.width > 0 and bullet.x < GAME_WIDTH]
     metalls = [metall for metall in metalls if metall.health > 0]
@@ -657,7 +656,7 @@ def move():
         game_over = True
 
 def draw():
-    if (IS_BOSS_MAP):
+    if IS_BOSS_MAP:
         window.fill("black")
     else:
         window.fill((20, 18, 167))
@@ -666,7 +665,7 @@ def draw():
     for tile in door_tiles:
         if tile.x > GAME_WIDTH:
             break
-        window.blit(tile.image, tile)  
+        window.blit(tile.image, tile)
 
     for tile in background_tiles:
         if tile.x > GAME_WIDTH:
@@ -720,10 +719,10 @@ def draw():
 
         pygame.draw.rect(window, "black", (TILE_SIZE + HEALTH_WIDTH * 2, TILE_SIZE,
                                            HEALTH_WIDTH, HEALTH_HEIGHT * gutsman.max_health))
-    
         for i in range(gutsman.max_health - gutsman.health, gutsman.max_health):
-            window.blit(gutsman_health_image, (TILE_SIZE + HEALTH_WIDTH * 2, TILE_SIZE + i*HEALTH_HEIGHT, 
+            window.blit(gutsman_health_image, (TILE_SIZE + HEALTH_WIDTH * 2, TILE_SIZE + i*HEALTH_HEIGHT,
                                                HEALTH_WIDTH, HEALTH_HEIGHT))
+
     #score
     text_score = str(player.score)
     while len(text_score) < 7: #7 digits in score
@@ -744,7 +743,7 @@ metalls = []
 metall_bullets = [] #used to keep bullets active when metall is destroyed
 tiles = []
 background_tiles = []
-door_tiles = [] #used for entering next level. -9 enter, 9 solid door tile, cannot enter
+door_tiles = []
 items = []
 spikes = [] #traps, hazards
 bladers = []
